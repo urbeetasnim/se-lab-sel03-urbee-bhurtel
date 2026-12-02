@@ -101,6 +101,16 @@ Follow-up prompts in the same session, while Jan was still in the room:
 > Guide me through the lab [uploaded the Lab 2 sheet] — then step-by-step coaching
 
 **Kept / changed / rejected, and why:** Claude offered options for concepts, associations, multiplicities, attributes, invariants, responsibilities, lifelines and messages; I picked them and changed several after its feedback (removed HotelManager, removed date of birth, moved two invariants from Hotel to Cancellation and Review, chose UC-01 for the sequence diagram). Claude formatted my choices into domain-model.md, typed the concept boxes into a draw.io starter file, added the multiplicity labels from my association table, and made an empty skeleton (lifelines, alt frame) for the sequence diagram. I drew the associations in the domain model and all messages in the sequence diagram myself.
+
+### 2026-12-03 — ChatGPT — Urbee
+
+**Goal:** Redraw our UC-01 sequence diagram with the changes we decided after the review.
+
+**Prompt:**
+> [please check the diagram I made attached here and suggest fix if there is any]
+
+**Kept / changed / rejected, and why:** ChatGPT generated the draw.io file from our list of lifelines and messages. The changes are our decisions after Claude's critique: a :RoomType lifeline so the price follows Room — RoomType — PriceRate, release(dates) sent by the Guest, [hold ok] as a guard, declined as a dashed reply. We checked every message against our domain model. 
+
 ## Lab 3
 
 ## Lab 4
