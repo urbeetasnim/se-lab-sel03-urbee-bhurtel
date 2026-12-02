@@ -37,7 +37,7 @@ Save the diagram as docs/design/domain-model.png.
 | Room | Room type | 0..* — 1 | Each room is of exactly one room type |
 | Room type | Price/Rate | 1 — 1..* | A room type has one or more rates (by season, weekday or event) |
 | Guest | Booking | 1 — 0..* | A guest makes zero or more bookings |
-| Booking | Room | 0..* — 1 | A booking is for exactly one room (D-21) |
+| Booking | Room | 0..* — 1 | A booking is for exactly one room (UC-01, FR-08) |
 | Booking | Payment | 1 — 1..* | A booking has one or more payments (first payment, price difference after a change, D-19) |
 | Booking | Cancellation | 1 — 0..1 | A booking is cancelled at most once |
 | Owner | Cancellation | 0..1 — 0..* | An owner makes zero or more cancellations; a cancellation is made by at most one owner, because guests can cancel too (D-04) |
