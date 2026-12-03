@@ -1,116 +1,88 @@
-# AI Prompt Log
+# Reference App — Domain Model (Lab 2)
 
-One entry for every AI interaction that contributed to what you submit.
-If you used no AI in a lab, write "No AI used." under that lab's heading.
+> AI-assisted (Claude): Claude read the reference app's source code (package `com.stayhub`), listed the domain classes, drafted sections 1–4 with the file and class evidence, and drew the Mermaid sketch in section 3. Reviewed by Urbee/Krish — <!-- TODO: write what you checked or changed, e.g. "opened every file named here and checked the line numbers" -->. See PROMPTS.md (Lab 2).
 
-Copy this block for each entry:
+All paths are relative to `src/main/java/com/stayhub/`.
 
+## 1. Domain classes
+
+Package `domain/` holds the domain concepts:
+
+- **Entities (JPA `@Entity`):** `Hotel`, `Room`, `Booking`, `Payment`, `Review`, `User`, `PriceRule`, `Coupon`, `BookingEvent`, `Notification`
+- **Value object:** `NightlyRate` (`@Embeddable`, the price of one night stored inside a booking); also `service/Quote` (a `record` with a price calculation)
+- **Enums:** `BookingStatus`, `CancellationPolicy`, `RoomKind`, `Role`, `PaymentMethod`, `PaymentStatus`, `PriceRule.Kind`
+
+There is no separate class for guest, owner, room type, cancellation, refund or invoice (see section 3).
+
+## 2. Behaviour or only data?
+
+Most classes are data with getters and setters. The rules live in the `service/` classes, and some in the controllers in `web/`.
+
+| Class | Behaviour in the class | Where the real logic lives |
+|---|---|---|
+| `Booking` | Only read-only checks: `getNights()`, `isPaid()`, `isCancellable()`, `isEditable()`, `isReviewable()` … It never changes itself — about 50 public setters, including `setStatus()`. | `BookingService`: `request()`, `move()`, `confirm()`, `cancel()`, `changeDates()` |
+| `BookingStatus` (enum) | Real behaviour: the state machine `allowedNext()`, `canMoveTo()`, `blocksAvailability()` | Enforced only in `BookingService.move()`; `Booking.setStatus()` can bypass it |
+| `Room` | Data only (`getDisplayName()`) — it does **not** know if it is free or what it costs | `AvailabilityService.isFree()`, `PricingService.priceOfNight()` |
+| `Hotel` | Data only (`getLocation()`, `getActiveRooms()`); stores tax, cleaning fee, weekend surcharge, cancellation policy | `PricingService.quote()`, `BookingService.cancel()` |
+| `PriceRule` | Some: `covers(date)`, `apply(base)` | Chosen and combined in `PricingService.priceOfNight()` |
+| `CancellationPolicy` (enum) | Some: `refundPercent(days)` | Who gets how much back is decided in `BookingService.cancel()` |
+| `Coupon` | Some: `isUsable(hotel)`, `isExpired()` | Counting redemptions in `BookingService.redeemCoupon()` |
+| `Payment` | Data only (`getDisplaySource()`) | `PaymentService.payByCard()`, `payByPaypal()`, `refund()`, `luhnValid()` |
+| `Review` | Data only (`getAverageDetail()`) | Created with setters in `web/GuestBookingController` (POST `/my/bookings/{reference}/review`) |
+| `User`, `BookingEvent`, `Notification` | Data only | `UserService`, `BookingService`, `NotificationService` |
+
+So the entities are mostly "knowing"; the "doing" sits in services and controllers. Any class that can reach a repository can change a booking through its setters without going through the rules.
+
+## 3. Its domain model as it actually is
+
+Sketch taken from the JPA annotations (`@ManyToOne`, `@OneToMany`, `@OneToOne`, `@ManyToMany`):
+
+```mermaid
+classDiagram
+    User "1" -- "0..*" Hotel : owner
+    User "0..*" -- "0..*" Hotel : favourites
+    Hotel "1" -- "0..*" Room
+    Room "1" -- "0..*" PriceRule
+    User "1" -- "0..*" Booking : guest
+    Room "1" -- "0..*" Booking
+    Hotel "1" -- "0..*" Booking
+    Booking "1" *-- "0..*" NightlyRate
+    Booking "1" -- "0..*" Payment
+    Booking "1" -- "0..*" BookingEvent
+    Booking "1" -- "0..1" Review
+    Review "0..*" -- "1" Hotel
+    Review "0..*" -- "1" User : author
+    Coupon "0..*" -- "0..1" Hotel
+    Coupon "0..*" -- "0..1" User : owner
+    Notification "0..*" -- "1" User : recipient
+    class User { role : Role }
+    class Hotel { cancellationPolicy : CancellationPolicy }
+    class Room { kind : RoomKind; basePrice; capacity }
+    class Booking { status : BookingStatus; cancelledBy; refundedAmount }
 ```
-### YYYY-MM-DD — <tool>
-**Goal:** what you wanted
-**Prompt:**
-> your prompt, verbatim
-**Kept / changed / rejected, and why:**
-```
 
----
+**Compared with our domain model** (`docs/design/domain-model.md`):
 
-## Lab 1
+- **Missing in the app:** `Guest`, `Owner`, `CustomerSupport` are one class `User` with a `Role` enum. No `RoomType` — only the label enum `RoomKind`; capacity and base price sit on each `Room`. No `Cancellation` — `cancelledAt`, `cancellationReason`, `cancelledBy` are fields of `Booking`. No `Refund` — only `refundedAmount` fields on `Booking` and `Payment`. No `Invoice` — `templates/guest/invoice.html` is built from the booking's fields, without an invoice number.
+- **Different:** prices are `Room.basePrice` + `PriceRule` per room + `Hotel.weekendSurchargePercent`; ours puts rates (`Price/Rate`, valid from/to) on the room type. Cancellation follows a per-hotel `CancellationPolicy` (FLEXIBLE/MODERATE/STRICT), not our 48-hour rule (D-01) or the owner's 14-day rule (D-04). A booking starts as `REQUESTED` and the owner must confirm it — our D-06 removed owner approval. A review belongs to one `Booking` (1 — 0..1); ours links it to `Guest` and `Hotel`. There is no way to remove a review (`web/AdminController` only shows an overview), against D-12.
+- **Extra in the app:** `Coupon`, `Notification`, `BookingEvent`, favourites, check-in/check-out stages. `Booking` points to both `Room` and `Hotel`, although the room already knows its hotel — the two can disagree.
+- **Same idea:** `NightlyRate` keeps the price that was paid per night, like our "booked price per night" (D-09).
 
-### 2026-11-05 — Claude — Urbee
+## 4. Where would "no double booking" live?
 
-**Goal:** Turn our handwritten stakeholder-session notes into the decision-log table and map each decision to our open questions.
+**In the reference app** the rule is spread over three layers:
 
-**Prompt:**
-> these are the answers we got from proff from the stakeholders session, [our notes]
+1. **The rule itself:** two JPQL queries in `repo/BookingRepository` — `findOverlapping()` and `findOverlappingExcluding()` (`checkIn < :checkOut and checkOut > :checkIn`, for statuses that block a room).
+2. **Which statuses block:** `BookingStatus.blocksAvailability()`, collected into `AvailabilityService.BLOCKING`.
+3. **The check:** `AvailabilityService.isFree()` / `isFreeIgnoring()`.
 
-Follow-up prompts in the same session, while Jan was still in the room:
-> 1. before arrival 2. its 14 days before the guests arrival date […] 16. from the check out 17. same like before 2 or 3 years
->
-> 1. 1s 2. last stay 3. yes
->
-> rearrange the numbers according to our open question file like q1, answer, q2 ans, q3 ans, ........then at last put the other teams question answers
+It is enforced in **2 places**: `BookingService.request()` (new booking) and `BookingService.changeDates()` (moving a booking). `SearchController`, `GuestBookingController` (GET `/book/{roomId}`) and `OwnerController.deleteRoom()` call the same queries again, but only to show or block other actions.
 
-**Kept / changed / rejected, and why:** Kept the table after checking every row against our notes. Claude pointed out unclear decisions (cancellation deadline, room changes, data retention, search time); we asked Jan about them in the session and added his answers.
+Weaknesses:
+- Every new way of creating or moving a booking needs a third check, and nothing forces it. `config/DemoDataSeeder.make()` already creates bookings with setters and `bookings.save()` without any check.
+- `Booking` has public `setRoom()`, `setCheckIn()`, `setCheckOut()`, `setStatus()`, so any code can create an overlap.
+- No database constraint or lock: two guests who book at the same moment can both pass `isFree()` before either booking is saved.
+- `test/.../BookingRulesTest` has no test for overlapping bookings.
 
-### 2026-11-10 — Claude — Urbee
-
-**Goal:** Plan the Lab 1 report and draft requirements.md (functional and non-functional requirements, traceability matrix) and the reference app analysis.
-
-**Prompt:**
-> lets do the lab report now
->
-> The way you have answered looks really complicated to me. Can you tell me and explain me everything in step by step? […]
->
-> now can u do the lab report
-
-**Kept / changed / rejected, and why:** Kept the structure and the requirements after checking each one against our use cases and the decision log. Kept the open points instead of inventing targets where Jan gave no number. Claude also drafted the comparison in reference-app-lab1.md and located the evidence in the reference app's source code; Urbee checked each claim later against the running app (see 11.11).
-
-### 2026-11-11 — Claude — Urbee
-
-**Goal:** Update our use cases with the stakeholder decisions and align requirements.md with them.
-
-**Prompt:**
-> [pasted our use-cases.md, PROMPTS.md and a screenshot of our use case diagram]
-
-**Kept / changed / rejected, and why:** Kept the updated flows after checking them against the decision log. Replaced UC-03 "Accept or decline a booking request" with "Change a booking", because D-06 removed owner approval.
-
-### 2026-11-11 — Claude — Urbee
-
-**Goal:** Understand how the report was built, so that I can explain it and do it myself in the next labs.
-
-**Prompt:**
-> Can you just make me understand and help me to understand what actually happened in the lab report and from where we are making the lab report? I just need to know how you did it so that I can understand. […]
->
-> do you think will it be easy for me to understand the lab before the lab session […]? Can I explain it to the professor?
-
-**Kept / changed / rejected, and why:** Used Claude's explanation (emails → open questions → Jan's decisions → use cases → requirements with acceptance criteria → traceability → reference app check) to understand the method. Nothing from this went into the files directly.
-
-### 2026-11-11 — Claude — Urbee
-
-**Goal:** Run the reference app and collect screenshots as evidence for the analysis.
-
-**Prompt:**
-> could you please guide me for running the app and add the screenshots, because I want to add this […]
-
-**Kept / changed / rejected, and why:** Set up Java 21 and ran the app myself in IntelliJ and took all six screenshots myself. In this session Claude only wrote the picture captions in reference-app-lab1.md, which I checked against what I saw in the app. The comparison text itself had been drafted by Claude on 10.11 (see that entry).
-
-### 2026-11-11 — Claude — Urbee
-
-**Goal:** Remove the obsolete use case from our use case diagram.
-
-**Prompt:**
-> How can I fix the image and from where I will get the correct image if I want to update the image actually?
-
-**Kept / changed / rejected, and why:** Claude removed the bubble "A/D a booking request" and its line from our existing diagram image, because D-06 dropped owner approval. Everything else in the diagram is unchanged; I checked the new image before uploading it.
-### 2026-11-24 — Claude — Krish
-
-**Goal:** Apply our lecturer's feedback on the Lab 1 report.
-
-**Prompt:**
-> [pasted the lecturer's feedback and uploaded our repository] my professor reviewed and gave me some feedbacks, Please review this and make the necessary changes
-
-**Kept / changed / rejected, and why:** Claude entered the decisions the lecturer stated in the feedback into decision-log.md (D-01, D-03, D-04, D-05, D-08, D-09, D-13 to D-17, new D-23, D-24), use-cases.md and requirements.md (UC IDs as sources, NFR-01, NFR-03, NFR-04, NFR-07, AC-11.2, AC-17.2, new FR-25 and Q16). It rebuilt our use case diagram with IDs on every use case and the Payment Provider linked to UC-01, UC-02 and UC-03, and made the AI marker in reference-app-lab1.md match this log. The new non-happy-path criteria AC-04.3, AC-16.3, AC-18.3 and the criteria of FR-25 are left as placeholders; I will write them myself before Lab 4.
-
-## Lab 2
-### 2026-11-24 — Claude — Krish
-
-**Goal:** Coaching for the Lab 2 preparation (domain model, four lists, sequence diagram).
-
-**Prompt:**
-> Guide me through the lab [uploaded the Lab 2 sheet] — then step-by-step coaching
-
-**Kept / changed / rejected, and why:** Claude offered options for concepts, associations, multiplicities, attributes, invariants, responsibilities, lifelines and messages; I picked them and changed several after its feedback (removed HotelManager, removed date of birth, moved two invariants from Hotel to Cancellation and Review, chose UC-01 for the sequence diagram). Claude formatted my choices into domain-model.md, typed the concept boxes into a draw.io starter file, added the multiplicity labels from my association table, and made an empty skeleton (lifelines, alt frame) for the sequence diagram. I drew the associations in the domain model and all messages in the sequence diagram myself.
-
-### 2026-12-02 — Claude — Urbee
-
-**Goal:** Plan the Lab 2 report and draft the reference app analysis (R2).
-
-**Prompt:**
-> lets do the lab report of my 2nd lab, and here is the directions, if anything or any info is missing ask me to provide [pasted the R1/R2 report instructions from the Lab 2 sheet]
-
-**Kept / changed / rejected, and why:** Claude read the reference app's source and drafted reference-app-lab2.md (domain class list, behaviour table, Mermaid sketch of the app's domain model, comparison with our domain model, where the double-booking rule lives), with file and class names as evidence. <!-- TODO: write what you checked and what you changed. --> Claude also critiqued our domain model and sequence diagram; the fixes and the class diagram are our own work. The section "in our class diagram" of question 4 is written by us.
-
-## Lab 3
-
-## Lab 4
+**In our design:** the domain model gives this invariant to `Room` (invariants table, D-07), and our sequence diagram asks `:Room` with `isFree(arrival, departure)` and `reserve(dates)`. So there is one place that owns the rule.
+<!-- TODO (you): after your class diagram is done, write which class and method enforce the rule, e.g. "Room.isFree(...) in docs/design/class-diagram.png", and how many places must call it. -->
