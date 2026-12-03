@@ -81,3 +81,9 @@ Save the diagram as docs/design/domain-model.png.
 | A refund is never more than the amount the guest paid. | Refund |
 | A guest has a first name, a last name and an email address (D-08). | Guest |
 | Only customer support can remove a review; the owner cannot (D-12). | Review |
+
+## Class diagram
+
+![Class diagram](class-diagram.png)
+
+Every class in the class diagram is one of the 13 domain concepts above. There are no extra classes.
