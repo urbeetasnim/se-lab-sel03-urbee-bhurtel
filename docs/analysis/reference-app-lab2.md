@@ -1,6 +1,6 @@
 # Reference App — Domain Model (Lab 2)
 
-> AI-assisted (Claude): Claude read the reference app's source code (package `com.stayhub`), listed the domain classes, drafted sections 1–4 with the file and class evidence, and drew the Mermaid sketch in section 3. Reviewed by Urbee/Krish — <!-- TODO: write what you checked or changed, e.g. "opened every file named here and checked the line numbers" -->. See PROMPTS.md (Lab 2).
+> AI-assisted (Claude): Claude read the reference app's source code (package `com.stayhub`), listed the domain classes, drafted sections 1–4 with the file and class evidence, and drew the Mermaid sketch in section 3. Reviewed by Urbee — Urbee opened Room.java, AvailabilityService.java and BookingService.java in the reference app and checked the claims in sections 2 and 4 against the code. See PROMPTS.md (Lab 2).
 
 All paths are relative to `src/main/java/com/stayhub/`.
 
@@ -85,4 +85,4 @@ Weaknesses:
 - `test/.../BookingRulesTest` has no test for overlapping bookings.
 
 **In our design:** the domain model gives this invariant to `Room` (invariants table, D-07), and our sequence diagram asks `:Room` with `isFree(arrival, departure)` and `reserve(dates)`. So there is one place that owns the rule.
-<!-- TODO (you): after your class diagram is done, write which class and method enforce the rule, e.g. "Room.isFree(...) in docs/design/class-diagram.png", and how many places must call it. -->
+In our class diagram (docs/design/class-diagram.png) the rule lives in one class, Room: isFree(arrival, departure) : boolean checks for overlapping bookings, and hold(dates) : boolean only succeeds if the room is free. Booking does not check it itself; it calls Room.reserve(dates). So there is one place that owns the rule, compared with two separate checks in the reference app.
