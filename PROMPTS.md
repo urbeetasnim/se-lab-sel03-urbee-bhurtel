@@ -102,12 +102,23 @@ Follow-up prompts in the same session, while Jan was still in the room:
 
 **Kept / changed / rejected, and why:** Claude offered options for concepts, associations, multiplicities, attributes, invariants, responsibilities, lifelines and messages; I picked them and changed several after its feedback (removed HotelManager, removed date of birth, moved two invariants from Hotel to Cancellation and Review, chose UC-01 for the sequence diagram). Claude formatted my choices into domain-model.md, typed the concept boxes into a draw.io starter file, added the multiplicity labels from my association table, and made an empty skeleton (lifelines, alt frame) for the sequence diagram. I drew the associations in the domain model and all messages in the sequence diagram myself.
 
+### 2026-12-02 — Claude — Urbee
+
+**Goal:** Plan and finish the Lab 2 report: reference app analysis (R2), critique of our domain model and sequence diagram, help with the review issues.
+
+**Prompt:**
+> guide me for the lab report of my 2nd lab, and here is the directions, if anything or any info is missing ask me to provide [pasted the R1/R2 report instructions]
+
+Follow-up prompts in the same session: shared our domain model and sequence diagram for checking, pasted the three review issues, asked for simple step-by-step directions.
+
+**Kept / changed / rejected, and why:** Claude read the reference app's source and drafted reference-app-lab2.md (domain classes, behaviour table, Mermaid sketch, comparison, double-booking rule) with file and class names as evidence; I checked the claims against the code. Claude critiqued our domain model (missing multiplicities, missing Owner/Guest–Cancellation associations) and our sequence diagram (messages without an association, notation); we decided the fixes ourselves: :RoomType lifeline for the price, release(dates) sent by the Guest, Booking 0..* — 1 Room kept (issue #1). Claude suggested the wording of our replies to the review issues. Claude explained how to derive the class diagram; we drew it ourselves.
+
 ### 2026-12-03 — ChatGPT — Urbee
 
 **Goal:** Redraw our UC-01 sequence diagram with the changes we decided after the review.
 
 **Prompt:**
-> [please check the diagram I made attached here and suggest fix if there is any]
+> please check the diagram I made attached here and suggest fix if there is any
 
 **Kept / changed / rejected, and why:** ChatGPT generated the draw.io file from our list of lifelines and messages. The changes are our decisions after Claude's critique: a :RoomType lifeline so the price follows Room — RoomType — PriceRate, release(dates) sent by the Guest, [hold ok] as a guard, declined as a dashed reply. We checked every message against our domain model. 
 
