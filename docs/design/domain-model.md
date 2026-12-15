@@ -86,7 +86,7 @@ Save the diagram as docs/design/domain-model.png.
 
 ![Class diagram](class-diagram.png)
 
-Every class in the class diagram is one of the 13 domain concepts above. There are no extra classes.
+Every class in the class diagram is one of the 13 domain concepts above, except the three classes of the Observer pattern added in Lab 3 (`BookingObserver`, `GuestNotifier`, `OwnerNotifier`, see [ADR-001](../adr/ADR-001-observer.md)). Their pattern roles are marked with stereotypes in the diagram; `Booking` takes the «Subject» role.
 
 ### Enforcing methods
 
