@@ -123,5 +123,13 @@ Follow-up prompts in the same session: shared our domain model and sequence diag
 **Kept / changed / rejected, and why:** ChatGPT generated the draw.io file from our list of lifelines and messages. The changes are our decisions after Claude's critique: a :RoomType lifeline so the price follows Room — RoomType — PriceRate, release(dates) sent by the Guest, [hold ok] as a guard, declined as a dashed reply. We checked every message against our domain model. 
 
 ## Lab 3
+### 2026-12-15 — Claude — Krish
 
+**Goal:** Lab 3 preparation and setup.
+
+**Prompt:**
+> help me figure out this task [Lab 3 sheet, our repo, lecture slides]
+
+**Kept / changed / rejected, and why:** Claude explained the task, helped me
+install JDK 21 and understand the concepts. We kept Observer (Krish) and Decorator (Urbee) and reviewed it and asked to review our proposed patterns. 
 ## Lab 4
