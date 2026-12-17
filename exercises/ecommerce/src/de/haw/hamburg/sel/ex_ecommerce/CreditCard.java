@@ -16,6 +16,7 @@ public class CreditCard {
         this.cvv = cvv;
     }
 
+
     public void setAmount(int amount) {
         this.amount = amount;
     }
