@@ -13,7 +13,7 @@ import java.util.Map;
  *  - Context:             Order - holds a PaymentStrategy and delegates
  *                         collectPaymentDetails() and pay() to it.
  *  - Strategy interface:  PaymentStrategy - common interface of all payment methods.
- *  - Concrete strategies: PayByPayPal and PayByCreditCard.
+ *  - Concrete strategies: PayByPayPal, PayByCreditCard and PayByVoucher.
  * Demo picks the concrete strategy at runtime from the user's choice and
  * passes it to the order with setPaymentStrategy(). A new payment method
  * means one new class implementing PaymentStrategy plus one menu entry here;
@@ -55,10 +55,13 @@ public class Demo {
             // Choose the payment strategy at runtime
             System.out.print("Please, select a payment method:" + "\n" +
                     "1 - PayPal" + "\n" +
-                    "2 - Credit Card" + "\n");
+                    "2 - Credit Card" + "\n" +
+                    "3 - Voucher" + "\n");
             String paymentMethod = reader.readLine();
             if (paymentMethod.equals("1")) {
                 order.setPaymentStrategy(new PayByPayPal(reader));
+            } else if (paymentMethod.equals("3")) {
+                order.setPaymentStrategy(new PayByVoucher(reader));
             } else {
                 order.setPaymentStrategy(new PayByCreditCard(reader));
             }
