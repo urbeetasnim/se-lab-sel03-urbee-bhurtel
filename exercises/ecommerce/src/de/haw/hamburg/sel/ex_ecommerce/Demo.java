@@ -1,23 +1,29 @@
 package de.haw.hamburg.sel.ex_ecommerce;
 
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.HashMap;
 import java.util.Map;
 
-import de.haw.hamburg.sel.ex_ecommerce.Order;
-
 /**
  * World first console e-commerce application.
+ *
+ * How the Strategy pattern is applied here:
+ *  - Context:             Order - holds a PaymentStrategy and delegates
+ *                         collectPaymentDetails() and pay() to it.
+ *  - Strategy interface:  PaymentStrategy - common interface of all payment methods.
+ *  - Concrete strategies: PayByPayPal, PayByCreditCard and PayByVoucher.
+ * Demo picks the concrete strategy at runtime from the user's choice and
+ * passes it to the order with setPaymentStrategy(). A new payment method
+ * means one new class implementing PaymentStrategy plus one menu entry here;
+ * Order does not change.
  */
 public class Demo {
 
     private static Map<Integer, Integer> priceOnProducts = new HashMap<>();
     private static BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
     private static Order order = new Order();
-
 
     static {
         priceOnProducts.put(1, 2200);
@@ -46,15 +52,27 @@ public class Demo {
                 continueChoice = reader.readLine();
             } while (continueChoice.equalsIgnoreCase("Y"));
 
+            // Choose the payment strategy at runtime
+            System.out.print("Please, select a payment method:" + "\n" +
+                    "1 - PayPal" + "\n" +
+                    "2 - Credit Card" + "\n" +
+                    "3 - Voucher" + "\n");
+            String paymentMethod = reader.readLine();
+            if (paymentMethod.equals("1")) {
+                order.setPaymentStrategy(new PayByPayPal(reader));
+            } else if (paymentMethod.equals("3")) {
+                order.setPaymentStrategy(new PayByVoucher(reader));
+            } else {
+                order.setPaymentStrategy(new PayByCreditCard(reader));
+            }
 
-            // Order object gathers payment data
+            // Order lets the chosen strategy gather the payment data
             order.processOrder();
 
             System.out.print("Pay " + order.getTotalCost() + " units or Continue shopping? P/C: ");
             String proceed = reader.readLine();
             if (proceed.equalsIgnoreCase("P")) {
-            	// Handle payment with Paypal
-            	if (order.payWithPaypal(order.getTotalCost())) {
+                if (order.pay()) {
                     System.out.println("Payment has been successful.");
                 } else {
                     System.out.println("FAIL! Please, check your data.");

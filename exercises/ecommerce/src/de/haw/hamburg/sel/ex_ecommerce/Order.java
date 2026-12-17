@@ -1,29 +1,28 @@
 package de.haw.hamburg.sel.ex_ecommerce;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.util.HashMap;
-import java.util.Map;
-
-
 /**
- * Order class with payment method.
+ * Strategy pattern - CONTEXT.
+ * Order does not know how a payment works. It only holds a PaymentStrategy
+ * and delegates to it. Which strategy (PayPal or credit card) is used is
+ * decided at runtime in Demo and set with setPaymentStrategy().
  */
 public class Order {
     private int totalCost = 0;
     private boolean isOrderClosed = false;
-    
-    private static final Map<String, String> PAYPAL_DATA_BASE = new HashMap<>();
-    private boolean signedInPaypal;
+    private PaymentStrategy paymentStrategy;
 
-    static {
-        PAYPAL_DATA_BASE.put("Passw0rd", "studi@haw.de");
-        PAYPAL_DATA_BASE.put("qwertz", "prof@haw.de");
+    public void setPaymentStrategy(PaymentStrategy paymentStrategy) {
+        this.paymentStrategy = paymentStrategy;
     }
-    
+
+    /** Lets the chosen strategy collect its payment data. */
     public void processOrder() {
-        collectPaypalPaymentDetails();
+        paymentStrategy.collectPaymentDetails();
+    }
+
+    /** Pays with the chosen strategy. */
+    public boolean pay() {
+        return paymentStrategy.pay(totalCost);
     }
 
     public void setTotalCost(int cost) {
@@ -40,45 +39,5 @@ public class Order {
 
     public void setClosed() {
         isOrderClosed = true;
-    }
-    
-    public void collectPaypalPaymentDetails() {
-    	BufferedReader READER = new BufferedReader(new InputStreamReader(System.in));
-    	String email;
-    	String password;
-        
-    	try {
-            while (!signedInPaypal) {
-                System.out.print("Enter the user's email for Playpal: ");
-                email = READER.readLine();
-                System.out.print("Enter the password: ");
-                password = READER.readLine();
-                if (verifyPlaypalCredentials(email, password)) {
-                    System.out.println("Data verification has been successful.");
-                } else {
-                    System.out.println("Wrong email or password!");
-                }
-            }
-        } catch (IOException ex) {
-            ex.printStackTrace();
-        }
-    }
-
-    private boolean verifyPlaypalCredentials(String email, String password) {
-        setSignedIn(email.equals(PAYPAL_DATA_BASE.get(password)));
-        return signedInPaypal;
-    }
-
-    public boolean payWithPaypal(int paymentAmount) {
-        if (signedInPaypal) {
-            System.out.println("Paying " + paymentAmount + " using PayPal.");
-            return true;
-        } else {
-            return false;
-        }
-    }
-
-    private void setSignedIn(boolean signedIn) {
-        this.signedInPaypal = signedIn;
     }
 }
